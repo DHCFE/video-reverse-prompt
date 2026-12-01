@@ -13,9 +13,9 @@ description: "把视频反解（拉片）成可喂给 Seedance 等视频生成�
 
 > 你打算用哪种模型来生成？
 > 1. 视频模型（Seedance 等）：我给你一段提示词，粘进去就能生成
-> 2. 文本模型（GPT、Claude，在 Codex、Claude Code 里跑）：我给你一个带原片的重建任务包，让它写代码 1:1 复刻
+> 2. 文本模型（GPT、Claude，在 Codex、Claude Code 里跑）：写代码 1:1 复刻这条视频
 
-选 1 用 `video-reverse-prompt`，选 2 用 `video-reverse-prompt-fine`。用户已经说清楚的就不用再问：提到 Seedance、视频模型、提示词，是 1；提到 Codex、Claude Code、GPT、Claude、1:1 复刻、重建，是 2。需要的那个 skill 没有安装时，告诉用户两个 skill 都在 https://github.com/DHCFE/video-reverse-prompt 。
+选 1 用 `video-reverse-prompt`，选 2 用 `video-reverse-prompt-fine`。用户已经说清楚的就不用再问，直接开始：点名了其中一个 skill，就用那个；提到 Seedance、视频模型、提示词，是 1；提到 Codex、Claude Code、GPT、Claude、1:1 复刻、重建，是 2。需要的那个 skill 没有安装时，告诉用户两个 skill 都在 https://github.com/DHCFE/video-reverse-prompt 。
 
 ## 先想清楚这份提示词给谁看
 
