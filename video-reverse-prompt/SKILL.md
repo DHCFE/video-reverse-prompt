@@ -1,21 +1,28 @@
 ---
-name: "video-reverse-prompt"
-description: "把视频反解（拉片）成可喂给 Seedance 等视频生成模型的结构化中文提示词：全局视听DNA＋按时间分段的拉片段（主体表演、镜头调度、影像渲染、声音叙事）＋衔接状态与特殊约束。用户上传或提到一段视频并要求反解、反推提示词、拉片、拆解、复刻或仿拍时使用，即使没说“反解”二字。"
+name: video-reverse-prompt
+description: 把视频反解成能照着重做的材料：默认先产出可喂给 Seedance 等视频生成模型的结构化中文提示词（全局视听DNA＋按时间分段的拉片段＋衔接状态与特殊约束）；用户要用文本模型（GPT、Claude，在 Codex、Claude Code 里）写代码 1:1 复刻时，再接着做带原片的重建任务包（逐帧数据、事件、验收标准和对比脚本），结合提示词直接重建并逐帧验收。用户上传或提到一段视频并要求反解、反推提示词、拉片、拆解、逐帧反解、复刻、重建或仿拍时使用，即使没说“反解”二字。
 ---
 
-# 视频反解提示词
+# 视频反解
 
-把一条现成的视频倒推成一份结构化提示词，让视频生成模型照着它能复刻出动作、节奏、镜头、光影和声音都对得上的片子。默认目标模型是 Seedance 2.5。
+把一条现成的视频倒推出来，让 AI 能照着重做。分两部分：
+
+- **第一部分，反解提示词**：总是要做。产出一份结构化的中文提示词，可以直接喂给 Seedance 这类视频生成模型。
+- **第二部分，用代码 1:1 重建**：用户选了文本模型时接着做。把视频拆成带原片、逐帧数据和验收标准的任务包，再结合第一部分的提示词写代码重建，并和原片逐帧对比。
 
 ## 先问一句：用哪种模型生成
 
-用户只说“反解这条视频”“拉片”“复刻这条视频”，没有说明拿去给什么模型用时，先问这一个问题，等回答了再动手：
+用户没有说明拿去给什么模型用时，先问这一个问题，等回答了再动手：
 
 > 你打算用哪种模型来生成？
 > 1. 视频模型（Seedance 等）：我给你一段提示词，粘进去就能生成
 > 2. 文本模型（GPT、Claude，在 Codex、Claude Code 里跑）：写代码 1:1 复刻这条视频
 
-选 1 用 `video-reverse-prompt`，选 2 用 `video-reverse-prompt-fine`。用户已经说清楚的就不用再问，直接开始：点名了其中一个 skill，就用那个；提到 Seedance、视频模型、提示词，是 1；提到 Codex、Claude Code、GPT、Claude、1:1 复刻、重建，是 2。需要的那个 skill 没有安装时，告诉用户两个 skill 都在 https://github.com/DHCFE/video-reverse-prompt 。
+选 1：做完第一部分就交付。选 2：第一部分照做并交付提示词，然后不停，接着做第二部分。用户已经说清楚的就不用再问，直接开始：提到 Seedance、视频模型、只要提示词，是 1；提到 Codex、Claude Code、GPT、Claude、用代码、1:1 复刻、重建，是 2。
+
+# 第一部分：反解提示词
+
+把一条现成的视频倒推成一份结构化提示词，让视频生成模型照着它能复刻出动作、节奏、镜头、光影和声音都对得上的片子。默认目标模型是 Seedance 2.5。
 
 ## 先想清楚这份提示词给谁看
 
@@ -47,13 +54,13 @@ description: "把视频反解（拉片）成可喂给 Seedance 等视频生成�
 
 ### 3. 取证
 
-把本文末尾「取证脚本」里的代码原样存成 `probe_video.py`，然后运行：
+用本 skill 目录里的 `scripts/probe_video.py`，然后运行：
 
 ```bash
 python3 probe_video.py <视频路径> probe_out
 ```
 
-它会输出：分辨率、画幅比例、帧率、精确时长；疑似切镜点和黑场区间；带时间码的抽帧拼图（`sheet_*.jpg`）；原尺寸首帧和末帧；有音轨时再给响度曲线、静音与突发声响区间、频谱图和一份 `audio.wav`。需要 ffmpeg 和 Pillow，缺了就装（`pip install pillow --break-system-packages`）。
+它会输出：分辨率、画幅比例、帧率、精确时长；疑似切镜点和黑场区间；带时间码和帧号的抽帧拼图（`sheet_*.jpg`）；原尺寸首帧和末帧；逐帧的画面变化强度和变化峰值帧；有音轨时再给响度曲线、静音区间、音头时刻、频谱图和一份 `audio.wav`。需要 ffmpeg 和 Pillow，缺了就装（`pip install pillow --break-system-packages`）。
 
 时长、分辨率、切镜点、黑场这些数字以脚本结果为准，不要目测。
 
@@ -115,6 +122,7 @@ python3 probe_video.py <视频路径> probe_out --start 3.4 --end 4.8 --fps 10
 
 - 提示词整体放在一个代码块里，方便用户整段复制；超过两个拉片段时，另存一份 `.txt` 文件发给用户。
 - 代码块之外用几句话说明：哪些内容是待确认的（最常见的是声音），以及做过的取舍（比如时长如何取整、在哪里切段）。有待确认项时直接问用户，一次问完。
+- 用户选的是文本模型（要用代码复刻）时，提示词交付后不停，接着做第二部分；这份提示词会原样放进任务包。
 - 不要在提示词内部写“疑似”“可能”“待确认”这类字眼——模型读不懂犹豫，只会照写的生成。不确定的东西要么不写，要么写成证据能支持的保守说法。
 
 ## 输出模板
@@ -273,162 +281,6 @@ python3 probe_video.py <视频路径> probe_out --start 3.4 --end 4.8 --fps 10
 
 样例里“远处车流声”“衣物摩擦声”这类具体声源来自人耳确认。你自己反解时，没有转写结果或用户确认，就只写到“持续低音量环境底噪”为止，并把声源列为待确认。
 
-## 取证脚本
+# 第二部分：用代码 1:1 重建
 
-原样保存为 `probe_video.py`：
-
-```python
-#!/usr/bin/env python3
-"""视频取证：元数据 / 切镜 / 黑场 / 带时间码的抽帧拼图 / 音频响度与频谱图。
-全片: python3 probe_video.py <视频> <输出目录> [--fps N]
-局部放大: python3 probe_video.py <视频> <输出目录> --start 3.4 --end 4.8 --fps 10
-"""
-import argparse, array, glob, json, math, os, re, subprocess, sys, wave
-
-def run(cmd):
-    return subprocess.run(cmd, capture_output=True, text=True, errors="replace")
-
-def sheets(video, out, start, end, fps, w, h, prefix):
-    from PIL import Image, ImageDraw, ImageFont
-    fdir = os.path.join(out, prefix + "frames")
-    os.makedirs(fdir, exist_ok=True)
-    for f in glob.glob(os.path.join(fdir, "*.jpg")):
-        os.remove(f)
-    landscape = w >= h
-    tw = 512 if landscape else max(2, round(512 * w / h / 2) * 2)
-    run(["ffmpeg", "-y", "-v", "error", "-ss", str(start), "-to", str(end), "-i", video,
-         "-vf", f"fps={fps},scale={tw}:-2", "-q:v", "3", os.path.join(fdir, "f_%05d.jpg")])
-    files = sorted(glob.glob(os.path.join(fdir, "*.jpg")))
-    if not files:
-        return []
-    th = Image.open(files[0]).size[1]
-    cols = 3 if landscape else 5
-    rows = max(1, 1536 // th)
-    try:
-        font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 22)
-    except Exception:
-        font = ImageFont.load_default()
-    made, per = [], cols * rows
-    for s in range(0, len(files), per):
-        chunk = files[s:s + per]
-        r = math.ceil(len(chunk) / cols)
-        sheet = Image.new("RGB", (cols * tw, r * th), (40, 40, 40))
-        d = ImageDraw.Draw(sheet)
-        for i, f in enumerate(chunk):
-            x, y = (i % cols) * tw, (i // cols) * th
-            sheet.paste(Image.open(f), (x, y))
-            label = f"{start + (s + i) / fps:.2f}s"
-            d.rectangle([x, y, x + 96, y + 28], fill=(0, 0, 0))
-            d.text((x + 5, y + 2), label, fill=(255, 255, 0), font=font)
-        t0, t1 = start + s / fps, start + (s + len(chunk) - 1) / fps
-        name = os.path.join(out, f"{prefix}sheet_{s // per + 1:02d}_{t0:.1f}-{t1:.1f}s.jpg")
-        sheet.save(name, quality=88)
-        made.append(name)
-    return made
-
-def audio(video, out, lines):
-    wav = os.path.join(out, "audio.wav")
-    run(["ffmpeg", "-y", "-v", "error", "-i", video, "-vn", "-ac", "1", "-ar", "16000",
-         "-c:a", "pcm_s16le", wav])
-    if not os.path.exists(wav):
-        lines.append("音频: 解码失败")
-        return
-    with wave.open(wav) as wf:
-        sr, data = wf.getframerate(), array.array("h", wf.readframes(wf.getnframes()))
-    if not data:
-        lines.append("音频: 音轨为空")
-        return
-    win = sr // 4
-    db = []
-    for i in range(0, len(data), win):
-        seg = data[i:i + win]
-        rms = math.sqrt(sum(v * v for v in seg) / len(seg)) / 32768
-        db.append(20 * math.log10(rms) if rms > 0 else -120.0)
-    mean = sum(db) / len(db)
-    peak = 20 * math.log10(max(1, max(abs(v) for v in data)) / 32768)
-    lines.append(f"音频: 平均响度 {mean:.1f} dBFS, 峰值 {peak:.1f} dBFS (参考: 低于 -60 近似静音, "
-                 f"-60~-40 很轻的环境底噪, -40~-20 清晰可闻, 高于 -20 响亮)")
-    quiet = [i for i, v in enumerate(db) if v < -60]
-    burst = [i for i, v in enumerate(db) if v > mean + 8]
-    def fmt(idx):
-        spans, i = [], 0
-        while i < len(idx):
-            j = i
-            while j + 1 < len(idx) and idx[j + 1] == idx[j] + 1:
-                j += 1
-            spans.append(f"{idx[i] * 0.25:.2f}-{(idx[j] + 1) * 0.25:.2f}s")
-            i = j + 1
-        return ", ".join(spans) or "无"
-    lines.append(f"近似静音的区间: {fmt(quiet)}")
-    lines.append(f"明显高于平均的突发声响区间: {fmt(burst)}")
-    lines.append("响度曲线(每 0.25s, dBFS):")
-    for i in range(0, len(db), 8):
-        lines.append(f"  {i * 0.25:6.2f}s | " + " ".join(f"{v:6.1f}" for v in db[i:i + 8]))
-    spec = os.path.join(out, "spectrogram.png")
-    run(["ffmpeg", "-y", "-v", "error", "-i", wav, "-lavfi",
-         "showspectrumpic=s=1536x512:legend=1", spec])
-    lines.append(f"频谱图: {spec} (横轴时间, 纵轴频率)")
-    lines.append(f"音频文件: {wav} (16k 单声道, 可交给转写工具)")
-
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("video"); ap.add_argument("out")
-    ap.add_argument("--fps", type=float); ap.add_argument("--start", type=float)
-    ap.add_argument("--end", type=float)
-    a = ap.parse_args()
-    os.makedirs(a.out, exist_ok=True)
-    info = json.loads(run(["ffprobe", "-v", "error", "-print_format", "json", "-show_format",
-                           "-show_streams", a.video]).stdout or "{}")
-    vs = next((s for s in info.get("streams", []) if s.get("codec_type") == "video"), None)
-    if not vs:
-        sys.exit("没有找到视频流，请确认文件是可解码的视频")
-    aud = next((s for s in info["streams"] if s.get("codec_type") == "audio"), None)
-    w, h = int(vs["width"]), int(vs["height"])
-    rot = 0
-    for sd in vs.get("side_data_list", []):
-        rot = int(sd.get("rotation", rot))
-    rot = int(vs.get("tags", {}).get("rotate", rot))
-    if abs(rot) % 180 == 90:
-        w, h = h, w
-    dur = float(info["format"].get("duration") or vs.get("duration") or 0)
-    n, d = (vs.get("avg_frame_rate") or "0/1").split("/")
-    src_fps = float(n) / float(d) if float(d) else 0
-
-    if a.start is not None or a.end is not None:
-        s, e = a.start or 0.0, a.end if a.end is not None else dur
-        made = sheets(a.video, a.out, s, e, a.fps or 10, w, h, f"zoom_{s:.1f}-{e:.1f}_")
-        print("局部放大拼图:\n" + "\n".join("  " + m for m in made))
-        return
-
-    g = math.gcd(w, h)
-    lines = [f"文件: {a.video}",
-             f"画面: {w}x{h} (比例 {w // g}:{h // g}, {'横' if w > h else '竖' if h > w else '方'}画幅), "
-             f"帧率 {src_fps:.2f} fps, 时长 {dur:.2f} 秒",
-             f"音轨: {'有' if aud else '无'}"]
-    r = run(["ffmpeg", "-v", "info", "-i", a.video, "-an", "-vf",
-             "blackdetect=d=0.03:pix_th=0.10,select='gt(scene,0.30)',metadata=print:file=-",
-             "-f", "null", "-"])
-    cuts = [(float(t), float(sc)) for t, sc in
-            re.findall(r"pts_time:([\d.]+)\s*\n\s*lavfi\.scene_score=([\d.]+)", r.stdout)]
-    blacks = re.findall(r"black_start:([\d.]+) black_end:([\d.]+)", r.stderr)
-    lines.append("疑似切镜点(画面突变, 需对照拼图确认; 快速运动会误报, 叠化/淡入淡出会漏报): " +
-                 (", ".join(f"{t:.2f}s(强度{sc:.2f})" for t, sc in cuts) or "未检出"))
-    lines.append("黑场区间: " + (", ".join(f"{float(s):.2f}-{float(e):.2f}s" for s, e in blacks) or "未检出"))
-    fps = a.fps or (5 if dur <= 15 else 3 if dur <= 60 else 2)
-    made = sheets(a.video, a.out, 0, dur, fps, w, h, "")
-    lines.append(f"抽帧拼图(每秒 {fps:g} 帧, 左上角黄字为原片时间, 误差约 ±{0.5 / fps:.2f}s):")
-    lines += ["  " + m for m in made]
-    first, last = os.path.join(a.out, "first_frame.jpg"), os.path.join(a.out, "last_frame.jpg")
-    run(["ffmpeg", "-y", "-v", "error", "-i", a.video, "-frames:v", "1", "-q:v", "2", first])
-    run(["ffmpeg", "-y", "-v", "error", "-sseof", "-0.2", "-i", a.video, "-update", "1", "-q:v", "2", last])
-    lines.append(f"原尺寸首帧/末帧: {first} / {last}")
-    if aud:
-        audio(a.video, a.out, lines)
-    text = "\n".join(lines)
-    with open(os.path.join(a.out, "report.txt"), "w", encoding="utf-8") as f:
-        f.write(text + "\n")
-    print(text)
-
-if __name__ == "__main__":
-    main()
-```
+用户选的是文本模型时，第一部分的提示词交付之后接着做这一部分，中间不停下来等用户。完整做法在本 skill 目录的 `references/rebuild.md`，到这一步时把它从头读完再动手；用到的 `ruler.py` 和 `compare.py` 在 `scripts/`。

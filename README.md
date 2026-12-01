@@ -1,12 +1,12 @@
 # video-reverse-prompt
 
-把一条现成的视频“反解”出来，让 AI 能照着重做。里面有两个 skill，按你的目的选一个。
+把一条现成的视频“反解”出来，让 AI 能照着重做。
 
 ## 怎么用
 
 **第一步**，把这句话发给你的 agent（Claude Code、Codex 等）：
 
-> 安装这个仓库里的 skill：https://github.com/DHCFE/video-reverse-prompt
+> 安装这个 skill：https://github.com/DHCFE/video-reverse-prompt
 
 **第二步**，把视频发给它，说：
 
@@ -14,27 +14,26 @@
 
 它会先问你一句：打算用**视频模型**（Seedance 等）生成，还是用**文本模型**（GPT、Claude）生成。选一个就行：
 
-- 选视频模型：得到一段提示词，粘进 Seedance 这类模型就能生成相似的视频。
-- 选文本模型：它会先把视频拆成一个任务包，然后直接开始写代码 1:1 复刻，做完自动和原片逐帧对比。
+- **选视频模型**：得到一段提示词，粘进 Seedance 这类模型就能生成相似的视频。
+- **选文本模型**：先得到同样的提示词，然后它接着把视频逐帧量一遍，结合提示词直接写代码 1:1 复刻，做完自动和原片逐帧对比，不像的地方会换做法继续逼近。
 
-想跳过这一问，直接说“用 video-reverse-prompt-fine 反解这条视频”（文本模型）或“用 video-reverse-prompt 反解这条视频”（视频模型）。
+就这两步。想跳过那一问，直接说“反解这条视频的提示词”或“用代码 1:1 复刻这条视频”。
 
-## 两个 skill 的区别
+## 选文本模型时你会得到什么
 
-| | video-reverse-prompt | video-reverse-prompt-fine |
-|---|---|---|
-| 给谁用 | 视频生成模型（Seedance 等） | 能写代码的 AI（Claude Code、Codex 等） |
-| 得到什么 | 一段结构化的中文提示词 | 复刻出来的视频、验收报告，以及任务包（说明、逐帧数据、截图、原片、验收脚本） |
-| 带不带原片 | 不带 | 带 |
-| 适合 | 想生成一条风格、动作、节奏相近的新视频 | 想把原片尽量一模一样地重做出来 |
+- 提示词
+- 复刻出来的视频，和能重新跑出它的代码
+- 验收报告：哪些对上了、哪些没对上、差多少，附左原片右复刻的同帧对照图
+- 任务包：逐帧数据、关键画面截图、原片和原声、验收脚本
 
-实拍、动画、录屏、三维都可以用。
+实拍、动画、录屏、三维都可以用，全部用代码做，不靠视频生成模型。
 
 ## 说明
 
-- 真人实拍的视频，1:1 复刻能保证的是时间、构图、镜头运动、动作节奏对得上；长相和质感做不到一模一样。
+- 图形动画、文字动效、录屏这类片子可以做到接近逐像素一致。
+- 实拍的自然场景和真人，时间、构图、镜头运动、动作节奏可以对上；天然纹理和长相做不到一模一样，它会如实告诉你差在哪。
 - 需要电脑上有 ffmpeg 和 Python，没有的话 agent 会自己装。
 
 ## 给 agent 的安装说明
 
-本仓库有两个 skill，各是一个文件夹，里面只有一个 `SKILL.md`：`video-reverse-prompt/` 和 `video-reverse-prompt-fine/`。把这两个文件夹复制到你的 skills 目录下（Claude Code 是 `~/.claude/skills/`，其他 agent 按各自的约定）。运行时需要 `ffmpeg`、`python3`，以及 Python 包 `pillow`、`numpy`、`scipy`、`opencv-python`（后两个只有 fine 版用到）。
+把本仓库的 `video-reverse-prompt/` 整个文件夹（`SKILL.md`、`references/`、`scripts/`）复制到你的 skills 目录下（Claude Code 是 `~/.claude/skills/`，其他 agent 按各自的约定）。运行时需要 `ffmpeg`、`python3`，以及 Python 包 `pillow`、`numpy`；做代码复刻时还需要 `scipy`、`opencv-python`。
